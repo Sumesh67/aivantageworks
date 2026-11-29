@@ -30,11 +30,42 @@ function getRecognizer(): RecognizerCtor | null {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null;
 }
 
+// Old desktop engines and macOS novelty voices that sound robotic.
+const ROBOTIC =
+  /espeak|\b(desktop|zarvox|trinoids|albert|fred|bad news|good news|bahh|bells|boing|bubbles|cellos|jester|organ|superstar|whisper|wobble|junior|ralph|kathy|rocko|grandma|grandpa|shelley|flo|reed|sandy|eddy)\b/i;
+
+function voiceScore(v: SpeechSynthesisVoice, userLang: string): number {
+  const name = v.name;
+  const lang = v.lang?.toLowerCase().replace("_", "-") ?? "";
+  if (!lang.startsWith("en") || ROBOTIC.test(name)) return -1;
+  let s = 0;
+  if (/online \(natural\)|natural|neural/i.test(name)) s += 100; // Edge / Windows neural voices
+  else if (/premium/i.test(name)) s += 90; // Apple premium voices
+  else if (/enhanced/i.test(name)) s += 70; // Apple enhanced voices
+  else if (/^google /i.test(name)) s += 60; // Chrome's network voices
+  if (/\b(ava|zoe|samantha|aria|jenny|emma|sonia|libby|natasha|serena|allison|susan|karen|moira|tessa)\b/i.test(name)) s += 10;
+  if (lang === userLang) s += 8; // match the visitor's accent
+  else if (lang === "en-us" || lang === "en-gb") s += 4;
+  if (!v.localService) s += 2; // network voices are usually higher quality
+  return s;
+}
+
 function pickVoice(): SpeechSynthesisVoice | undefined {
   const voices = window.speechSynthesis?.getVoices() ?? [];
-  const en = voices.filter((v) => v.lang?.toLowerCase().startsWith("en"));
-  const preferred = /natural|neural|google us english|samantha|aria|jenny|ava|serena/i;
-  return en.find((v) => preferred.test(v.name)) ?? en.find((v) => v.default) ?? en[0];
+  const userLang = (navigator.language || "en-US").toLowerCase();
+  let best: SpeechSynthesisVoice | undefined;
+  let bestScore = -1;
+  for (const v of voices) {
+    const s = voiceScore(v, userLang);
+    if (s > bestScore) [best, bestScore] = [v, s];
+  }
+  return best;
+}
+
+// Speak sentence by sentence: more natural pauses, and avoids Chrome cutting off long utterances.
+function sentences(text: string): string[] {
+  const clean = text.replace(/[*_#`]/g, "").replace(/https?:\/\/\S+/g, "").trim();
+  return clean.match(/[^.!?]+[.!?]+["')\]]*|[^.!?]+$/g)?.map((s) => s.trim()).filter(Boolean) ?? [clean];
 }
 
 export function Receptionist() {
@@ -56,7 +87,13 @@ export function Receptionist() {
 
   useEffect(() => {
     setVoiceOk(!!getRecognizer() && "speechSynthesis" in window);
-    window.speechSynthesis?.getVoices(); // warm the voice list
+    const synth = window.speechSynthesis;
+    if (!synth) return;
+    // Voices load asynchronously in some browsers; touching the list starts loading them.
+    const warm = () => synth.getVoices();
+    warm();
+    synth.addEventListener?.("voiceschanged", warm);
+    return () => synth.removeEventListener?.("voiceschanged", warm);
   }, []);
 
   useEffect(() => {
@@ -88,14 +125,30 @@ export function Receptionist() {
     const synth = window.speechSynthesis;
     if (!synth) return then?.();
     synth.cancel();
-    const u = new SpeechSynthesisUtterance(text);
     const voice = pickVoice();
-    if (voice) u.voice = voice;
-    u.rate = 1.02;
-    u.onend = () => then?.();
-    u.onerror = () => then?.();
+    const parts = sentences(text);
+    let finished = false;
+    const done = () => {
+      if (finished) return;
+      finished = true;
+      then?.();
+    };
     setPhase("speaking");
-    synth.speak(u);
+    parts.forEach((part, i) => {
+      const u = new SpeechSynthesisUtterance(part);
+      if (voice) {
+        u.voice = voice;
+        u.lang = voice.lang;
+      }
+      u.rate = 1;
+      u.pitch = 1;
+      if (i === parts.length - 1) u.onend = done;
+      u.onerror = (e) => {
+        if (e.error !== "interrupted" && e.error !== "canceled") synth.cancel();
+        done();
+      };
+      synth.speak(u);
+    });
   }, []);
 
   const listen = useCallback(() => {
