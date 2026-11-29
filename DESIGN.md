@@ -45,12 +45,13 @@ get a real full stop), and marks list items and statuses. Use it sparingly: one 
 - Rhythm: navy poster → white index → white case study → paper statement → white table → navy close.
 - Shapes: buttons 6px radius, score card 8px. **No cards, no rounded bands, no shadows.**
   Structure comes from hairlines (strong ink rule at the top of each list).
+  One exception: the floating AI receptionist panel has a soft shadow so it reads as above the page.
 - One primary (orange) action per view; secondary actions are underlined text links.
 
 ## Components (src/components/ui.tsx, globals.css)
 Poster · PageHero (navy title band) · services index · case study with score card ·
 two-tone statement + beliefs · products table · `.entry` long-form rows · `.marks` lists ·
-ClosingBand · four-column footer.
+ClosingBand · four-column footer · AI receptionist (floating "Talk to us" launcher and panel, `src/components/Receptionist.tsx`).
 
 ## Voice
 Plain sentences from "we" to "you". No hype words, no fragments. Only real, dated proof

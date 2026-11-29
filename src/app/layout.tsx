@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { Schibsted_Grotesk, Source_Sans_3 } from "next/font/google";
 import { SiteFooter } from "@/components/SiteFooter";
+import { Receptionist } from "@/components/Receptionist";
 import { SiteHeader } from "@/components/SiteHeader";
 import { SITE } from "@/lib/site";
 import "./globals.css";
@@ -44,6 +45,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <SiteHeader />
         <main>{children}</main>
         <SiteFooter />
+        <Receptionist />
       </body>
     </html>
   );
