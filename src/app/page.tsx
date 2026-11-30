@@ -1,5 +1,7 @@
 import Link from "next/link";
-import { ClosingBand, Cta, Sq } from "@/components/ui";
+import { HomeHero } from "@/components/HomeHero";
+import { ClosingBand, Sq } from "@/components/ui";
+import "./home-hero.css";
 import { PRODUCTS, SERVICES } from "@/lib/site";
 
 const BELIEFS: [string, string][] = [
@@ -13,26 +15,7 @@ export default function Home() {
   const ownProducts = PRODUCTS.filter((p) => p.href.startsWith("http"));
   return (
     <>
-      <section className="poster">
-        <div className="wrap">
-          <h1>
-            Practical AI for small businesses
-            <Sq />
-          </h1>
-          <p className="cont">
-            We&apos;re a small studio. <b>We find the work that eats your week</b> and set up AI to take it off your plate.
-          </p>
-          <Cta href="/contact">Book a free call</Cta>
-          <div className="proof">
-            <span>Things we&apos;ve built:</span>
-            {ownProducts.map((p) => (
-              <a key={p.name} href={p.href} target="_blank" rel="noopener noreferrer">
-                {p.name}
-              </a>
-            ))}
-          </div>
-        </div>
-      </section>
+      <HomeHero products={ownProducts} />
 
       <section className="block">
         <div className="wrap">

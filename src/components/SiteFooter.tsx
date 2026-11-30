@@ -9,8 +9,13 @@ export function SiteFooter() {
         <div className="fgrid">
           <div className="fbrand">
             <Link href="/" className="logo">
-              <i aria-hidden="true" />
-              AIVantageWorks
+              <span className="logo-tile" aria-hidden="true">
+                A
+              </span>
+              <span className="logo-word" aria-hidden="true">
+                <sup>AI</sup>VantageWorks
+              </span>
+              <span className="sr-only">AIVantageWorks</span>
             </Link>
             <p>A small AI studio. We build our own AI products and help small businesses put the same tools to work.</p>
           </div>
